@@ -1,6 +1,6 @@
 {
   "name": "@dosgato/templating",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "A library to support building templates for dosgato CMS.",
   "type": "module",
   "exports": {

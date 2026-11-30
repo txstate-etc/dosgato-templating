@@ -45,6 +45,11 @@ export interface UITemplateBase {
    *
    * In addition to the props, you may import the `dialogQuery` function (see below) to send
    * requests to the API.
+   *
+   * Note that there is one case where a component with a dialog is created without the
+   * dialog being shown: when it is created from a Customize Bar in an area rendered with
+   * `defaultContentHasAreas`. See the comment on that option in RenderAreaOpts for what
+   * data the component will have.
    */
   dialog?: new (...args: any[]) => any
 
@@ -60,6 +65,12 @@ export interface UITemplateBase {
    * here and dosgato-admin will generate one for you upon creation.
    *
    * For example, `randomId: 'id'` means your component data will look like `{ id: 'cym87regpk' }`
+   *
+   * This is also used, even when your component has a dialog, if your component is created
+   * from a Customize Bar in an area rendered with `defaultContentHasAreas` (see RenderAreaOpts).
+   * In that case the component is created without showing its dialog, so `<FieldIdentifier>`
+   * never gets the chance to generate an identifier, and none of the dialog's `defaultValue`s
+   * are applied. Name the same property here that your `<FieldIdentifier>` uses.
    */
   randomId?: string
 

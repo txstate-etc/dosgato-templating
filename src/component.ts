@@ -340,7 +340,8 @@ export abstract class Component<DataType extends ComponentData = any, FetchedTyp
     const showBar = this.editMode && !opts.skipBars && !opts.skipEditBars
     const c = components[0]
     if (c == null) {
-      const bar = showBar ? this.customizeBar(areaName, { ...opts.customizeBarOpts, customized: false }) : ''
+      const generate = !!(opts.defaultContentHasAreas ?? opts.customizeBarOpts?.generate)
+      const bar = showBar ? this.customizeBar(areaName, { ...opts.customizeBarOpts, customized: false, generate }) : ''
       const content = opts.skipContent ? '' : defaultContent
       if (!bar && !content) return ''
       return wrap({ output: bar + content, content, bar, indexInArea: 0, siblings: [] })
@@ -348,7 +349,7 @@ export abstract class Component<DataType extends ComponentData = any, FetchedTyp
     // a component that prints its own edit bar keeps it where it put it, but as a Customize Bar
     const ownBar = c.component.renderIncludesEditBar && this.editMode ? c.component.renderedEditBar : undefined
     const swapOwnBar = !!ownBar && c.output.includes(ownBar)
-    const customizeBar = (showBar || swapOwnBar) ? this.customizeBar(areaName, { ...opts.customizeBarOpts, customized: true }, c.component) : ''
+    const customizeBar = (showBar || swapOwnBar) ? this.customizeBar(areaName, { ...opts.customizeBarOpts, customized: true, generate: false }, c.component) : ''
     const bar = showBar && !swapOwnBar ? customizeBar : ''
     const content = opts.skipContent ? '' : swapOwnBar ? c.output.replaceAll(ownBar, customizeBar) : c.output
     let output = wrap({ output: bar + content, content, bar, component: c.component, indexInArea: 0, siblings: [c.component] })
@@ -717,6 +718,17 @@ export interface CustomizeBarOpts extends BarOpts {
    * component never accepts data
    */
   hideEdit?: boolean
+  /**
+   * Set by `renderArea` from its `defaultContentHasAreas` option; template developers
+   * should set that option rather than this one.
+   *
+   * It tells the rendering server which version of the uncustomized bar to draw. When
+   * true, the bar shows an add (+) icon instead of the edit (pencil) icon, and clicking it
+   * asks the editor to confirm and then creates the component without opening its dialog.
+   *
+   * Always false once the area is customized.
+   */
+  generate?: boolean
 }
 
 export interface RenderComponentsWrapParams {
@@ -879,6 +891,36 @@ export interface RenderAreaOpts extends RenderComponentsOpts {
    * With any other `max`, the default HTML is shown with the New bar while the area is empty.
    */
   defaultContent?: string
+  /**
+   * Set this to true when the HTML in `defaultContent` represents a component that has
+   * areas of its own. Only has an effect when `defaultContent` is set and `max` is 1.
+   *
+   * The content inside those inner areas cannot be customized until the component that
+   * owns them actually exists on the page. So instead of the usual Customize Bar, the empty
+   * area gets a Customize Bar with an add (+) icon. When the editor clicks it, they are asked
+   * "Do you want to customize this section?" and, if they say yes, the component is created
+   * immediately WITHOUT opening its dialog. If the area accepts more than one type of
+   * component, the editor picks one first. Once the component exists, its own areas render
+   * their own bars and the editor can customize the content inside.
+   *
+   * Because the dialog is never shown, the component is saved with very little data:
+   * - `templateKey`
+   * - a random id, but only if the component's UITemplate names a property in `randomId`
+   * - any child components listed in the component's UITemplate `defaultContent`
+   *
+   * For example: `{ templateKey: 'mysection', id: 'cym87regpk' }`
+   *
+   * IMPORTANT: `defaultValue`s on dialog fields are NOT applied, since they are only applied
+   * when the dialog is shown. Those properties will be missing from the component data until
+   * an editor edits the component and saves. Only use this option when the component's
+   * `render`, `fetch`, and API `validate` all treat a missing property the same way they
+   * treat its default. If the API's validation rejects the minimal data, the editor is shown
+   * the component's dialog instead, so they can fill in whatever is required.
+   *
+   * Not to be confused with the `defaultContent` property of a UITemplate, which is a list
+   * of child components to insert on creation, rather than HTML to show in an empty area.
+   */
+  defaultContentHasAreas?: boolean
   /**
    * Options to pass into the Customize Bar. Only used when `defaultContent` is set
    * and `max` is 1.

@@ -997,6 +997,22 @@ export abstract class Page<DataType extends PageData = any, FetchedType = any, R
   url!: string
 
   /**
+   * Canonical URL for the currently rendering page
+   *
+   * Absolute URL of the .html version of this page, followed by the request's querystring
+   * minus known marketing/analytics tracker params. This is the same URL the render server
+   * places in `<link rel="canonical">` in live mode, so use it anywhere that must agree with
+   * that tag, such as og:url.
+   *
+   * Provided in every render context, even though the canonical link tag is only emitted in
+   * live mode. In preview and edit mode it is the absolute preview URL rather than the
+   * launched URL, just as api.getHref returns there.
+   *
+   * Not HTML-encoded. Encode it before placing it in an attribute.
+   */
+  canonicalUrl!: string
+
+  /**
    * Get a URL for the current page with a different extension
    */
   variationUrl (extension: string) {

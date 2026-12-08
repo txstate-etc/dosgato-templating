@@ -44,7 +44,7 @@ export interface UITemplateBase {
    * - environmentConfig: base URLs in case you need to generate a link to the API or something
    *
    * In addition to the props, you may import the `dialogQuery` function (see below) to send
-   * requests to the API.
+   * requests to the API, and the `dialogLog` function to log user interaction events.
    *
    * Note that there is one case where a component with a dialog is created without the
    * dialog being shown: when it is created from a Customize Bar in an area rendered with
@@ -245,6 +245,19 @@ export interface DialogPageProp {
  */
 export async function dialogQuery<T = any> (query: string, variables?: any) {
   return await ((window as any).api.query(query, variables) as Promise<T>)
+}
+
+/**
+ * A function you may use in your dialogs to log a user interaction event. The admin UI fills
+ * in `screen` with the current route and sends the event to your `uiInteractionsLogger` (see
+ * UIConfig), along with a trace id that ties it to the API requests made since the previous
+ * event.
+ *
+ * Use an `eventType` that identifies your dialog, e.g. 'TextImageDialog', so these events
+ * are easy to tell apart from the admin UI's own.
+ */
+export function dialogLog (event: Omit<UserEvent, 'screen'>) {
+  (window as any).uiLog?.log(event)
 }
 
 export interface TracingEnvironment {
